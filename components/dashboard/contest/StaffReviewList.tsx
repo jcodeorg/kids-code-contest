@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../../../lib/supabase/client'
 
 type Contest = { contest_id: number; title: string; year: number; status: string }
-type Entry = { entry_id: number; work_id: string; work_number: number; status: string; school_name?: string | null; grade?: string | null; primary_avg_score?: number; primary_review_count?: number; final_avg_score?: number; final_review_count?: number; own_total_score?: number | null; works?: { title?: string; thumbnail_url?: string | null } }
+type Entry = { entry_id: number; work_id: string | null; work_number: number; status: string; school_name?: string | null; grade?: string | null; primary_avg_score?: number; primary_review_count?: number; final_avg_score?: number; final_review_count?: number; own_total_score?: number | null; works?: { title?: string; thumbnail_url?: string | null } }
 
 export default function StaffReviewList({ phase = 'primary', basePath = '/staff', title = '私の審査' }: { phase?: 'primary' | 'final'; basePath?: string; title?: string }) {
   const [contests, setContests] = useState<Contest[]>([])
@@ -82,7 +82,8 @@ export default function StaffReviewList({ phase = 'primary', basePath = '/staff'
     window.localStorage.setItem(sortStorageKey, sortKey)
   }, [sortKey, sortReady, sortStorageKey])
 
-  const sortedEntries = [...entries].sort((left, right) => {
+  const listedEntries = phase === 'primary' ? entries.filter((entry) => Boolean(entry.work_id)) : entries
+  const sortedEntries = [...listedEntries].sort((left, right) => {
     if (sortKey === 'primary_average') {
       return (right.primary_avg_score ?? -1) - (left.primary_avg_score ?? -1) || left.work_number - right.work_number
     }
@@ -143,7 +144,7 @@ export default function StaffReviewList({ phase = 'primary', basePath = '/staff'
             </tbody>
           </table>
         </div>
-        {!loading && entries.length === 0 ? <div className="alert alert-info">対象作品がありません。</div> : null}
+        {!loading && sortedEntries.length === 0 ? <div className="alert alert-info">対象作品がありません。</div> : null}
         {status ? <div className="alert alert-info text-sm">{status}</div> : null}
       </div>
     </section>

@@ -8,7 +8,7 @@ const REVIEWER_ROLES: RoleId[] = ['staff', 'staff_primary', 'staff_manager', 'ju
 type ContestEntryRow = {
   entry_id: number
   contest_id: number
-  work_id: string
+  work_id: string | null
   user_id: string
   work_number: number
   entry_type: string
