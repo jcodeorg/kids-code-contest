@@ -14,6 +14,8 @@ type ContestEntryRow = {
   entry_type: string
   name: string | null
   name_kana: string | null
+  school_name: string | null
+  grade: string | null
   status: string
   is_primary_passed: boolean
   created_at: string
