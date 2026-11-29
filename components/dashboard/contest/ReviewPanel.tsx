@@ -198,8 +198,8 @@ function ReviewCard({
           </label>
         </div>
 
-        <textarea className="textarea textarea-bordered" placeholder={phase === 'final' ? '公開コメント（必須）' : '公開コメント（任意）'} value={publicComment} onChange={(e) => setPublicComment(e.target.value)} />
         <textarea className="textarea textarea-bordered" placeholder="非公開メモ" value={privateComment} onChange={(e) => setPrivateComment(e.target.value)} />
+        <textarea className="textarea textarea-bordered" placeholder={phase === 'final' ? '公開コメント（必須）' : '公開コメント（任意）'} value={publicComment} onChange={(e) => setPublicComment(e.target.value)} />
 
         <div>
           <button

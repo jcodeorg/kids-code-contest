@@ -168,12 +168,12 @@ export default function StaffReviewEntry({ entryId, phase = 'primary' }: { entry
                 </label>
                 <h2 className="card-title mt-2">コメント</h2>
                 <label className="form-control">
-                  <span className="label-text">公開コメント（応援メッセージ）</span>
-                  <textarea className="textarea textarea-bordered min-h-32" value={publicComment} onChange={(e) => setPublicComment(e.target.value)} placeholder="応募者への応援メッセージ" />
-                </label>
-                <label className="form-control">
                   <span className="label-text">非公開コメント（評価メモ）</span>
                   <textarea className="textarea textarea-bordered min-h-24" value={privateComment} onChange={(e) => setPrivateComment(e.target.value)} placeholder="審査用のメモ" />
+                </label>
+                <label className="form-control">
+                  <span className="label-text">公開コメント（応援メッセージ）</span>
+                  <textarea className="textarea textarea-bordered min-h-32" value={publicComment} onChange={(e) => setPublicComment(e.target.value)} placeholder="応募者への応援メッセージ" />
                 </label>
                 <div className="flex flex-wrap gap-2">
                   <button className="btn btn-primary" type="button" onClick={() => void save()} disabled={saving}>{saving ? '保存中...' : '保存'}</button>
