@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase/client'
+import { clearImpersonation, isImpersonation } from '../../lib/auth/impersonation-client'
 
 export default function SignOutClient({ role }: { role: string }) {
   const router = useRouter()
@@ -94,12 +95,17 @@ export default function SignOutClient({ role }: { role: string }) {
   async function handleSignOut() {
     setLoading(true)
     try {
-      await supabase.auth.signOut()
-    } catch {
-      // ignore
+      const session = await supabase.auth.getSession()
+      const impersonation = isImpersonation(session.data.session)
+      const { error } = await supabase.auth.signOut({ scope: impersonation ? 'local' : 'global' })
+      if (error) throw error
+      if (impersonation) clearImpersonation()
+      router.push(impersonation ? '/auth/signin' : '/')
+    } catch (error) {
+      setRoleMessage(error instanceof Error ? error.message : 'サインアウトに失敗しました')
+    } finally {
+      setLoading(false)
     }
-    setLoading(false)
-    router.push('/')
   }
 
   return (

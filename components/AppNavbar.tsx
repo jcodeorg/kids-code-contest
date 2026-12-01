@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { NAV_ITEMS, ROLE_LABELS } from '../config/navigation'
 import { supabase } from '../lib/supabase/client'
+import { clearImpersonation, isImpersonation } from '../lib/auth/impersonation-client'
 
 type RoleResponse = {
   current_role_id?: string
@@ -20,6 +21,7 @@ export default function AppNavbar() {
   const [currentRole, setCurrentRole] = useState('applicant')
   const [assignedRoles, setAssignedRoles] = useState<string[]>(['applicant'])
   const [busy, setBusy] = useState(false)
+  const [impersonating, setImpersonating] = useState(false)
 
   const pathRole = pathname.split('/').filter(Boolean)[0]
   const validRoleNames = new Set(['applicant', 'staff', 'staff_primary', 'staff_manager', 'judge', 'contest_admin', 'admin'])
@@ -33,6 +35,8 @@ export default function AppNavbar() {
   }
 
   async function loadHeaderState() {
+    const session = await supabase.auth.getSession()
+    setImpersonating(isImpersonation(session.data.session))
     const userRes = await supabase.auth.getUser()
     const user = userRes.data.user
     if (!user) {
@@ -86,14 +90,17 @@ export default function AppNavbar() {
 
     const { data: sub } = supabase.auth.onAuthStateChange(() => {
       if (mounted) {
-        void loadHeaderState()
+        setTimeout(() => { if (mounted) void loadHeaderState() }, 0)
       }
     })
+    const onStorage = () => { if (mounted) void loadHeaderState() }
+    window.addEventListener('storage', onStorage)
 
     return () => {
       mounted = false
       clearTimeout(timer)
       sub.subscription.unsubscribe()
+      window.removeEventListener('storage', onStorage)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -133,10 +140,16 @@ export default function AppNavbar() {
   async function handleSignOut() {
     setBusy(true)
     try {
-      await supabase.auth.signOut()
+      const session = await supabase.auth.getSession()
+      const impersonation = isImpersonation(session.data.session)
+      const { error } = await supabase.auth.signOut({ scope: impersonation ? 'local' : 'global' })
+      if (error) throw error
+      if (impersonation) clearImpersonation()
       setSignedIn(false)
-      router.push('/')
+      router.push(impersonation ? '/auth/signin' : '/')
       router.refresh()
+    } catch (error) {
+      alert(error instanceof Error ? `サインアウトに失敗しました: ${error.message}` : 'サインアウトに失敗しました')
     } finally {
       setBusy(false)
     }
@@ -160,6 +173,13 @@ export default function AppNavbar() {
 
   return (
     <header className="w-full border-b border-black/10 bg-primary text-primary-content shadow-sm">
+      {impersonating && (
+        <div className="flex flex-wrap items-center justify-center gap-3 bg-warning px-4 py-2 text-sm text-warning-content" role="status">
+          <strong>ユーザー切替中: {userName}</strong>
+          <span>操作は本人のデータに反映されます。</span>
+          <button type="button" className="btn btn-xs" onClick={handleSignOut} disabled={busy}>終了して再ログイン</button>
+        </div>
+      )}
       <div className="mx-auto flex h-20 max-w-7xl items-center gap-3 px-3 sm:px-4">
         <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-4">
           {navItems.length > 0 ? (

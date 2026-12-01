@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '../../../lib/supabase/client'
+import { markImpersonation } from '../../../lib/auth/impersonation-client'
 
 type User = {
   user_id: string
@@ -39,6 +40,7 @@ export default function AdminPanel() {
   const [invMaxUses, setInvMaxUses] = useState<number | ''>(1)
   const [invExpiresHours, setInvExpiresHours] = useState(24)
   const [creatingInvite, setCreatingInvite] = useState(false)
+  const [switchingUser, setSwitchingUser] = useState<string | null>(null)
 
   async function buildAuthHeaders(withJson = false) {
     const sess = await supabase.auth.getSession()
@@ -102,6 +104,32 @@ export default function AdminPanel() {
 
   function editUser(user_id: string) {
     router.push(`/admin/user/${user_id}`)
+  }
+
+  async function impersonate(user: User) {
+    if (!confirm(`${user.name}（${user.email}）としてログインします。操作は本人のデータに反映されます。管理者に戻るには再ログインが必要です。続行しますか？`)) return
+    setSwitchingUser(user.user_id)
+    try {
+      const headers = await buildAuthHeaders(true)
+      const res = await fetch('/api/admin/impersonate', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ user_id: user.user_id }),
+      })
+      const data = await parseJsonOrThrow(res)
+      markImpersonation(user.user_id, data.access_token)
+      const { data: sessionData, error } = await supabase.auth.setSession({
+        access_token: data.access_token,
+        refresh_token: data.refresh_token,
+      })
+      if (error || !sessionData.session) throw error || new Error('セッションの作成に失敗しました')
+      router.push(`/${data.role}`)
+      router.refresh()
+    } catch (error) {
+      console.error(error)
+      alert(error instanceof Error ? `切替に失敗しました: ${error.message}` : '切替に失敗しました')
+      setSwitchingUser(null)
+    }
   }
 
   return (
@@ -202,6 +230,13 @@ export default function AdminPanel() {
                       <td>
                         <div className="flex flex-wrap gap-2">
                           <button className="btn btn-sm btn-primary" onClick={() => editUser(u.user_id)}>編集</button>
+                          <button
+                            className="btn btn-sm btn-warning"
+                            onClick={() => impersonate(u)}
+                            disabled={switchingUser !== null || !u.is_active || u.current_role_id === 'admin' || u.assigned_role_ids?.includes('admin')}
+                          >
+                            {switchingUser === u.user_id ? '切替中...' : 'このユーザーでログイン'}
+                          </button>
                           <button className="btn btn-sm btn-ghost" onClick={() => navigator.clipboard?.writeText(u.email)}>メールコピー</button>
                         </div>
                       </td>
