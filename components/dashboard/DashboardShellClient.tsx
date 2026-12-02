@@ -82,7 +82,7 @@ export default function DashboardShellClient({ paramsRole }: { paramsRole?: stri
       { title: '二次集計', content: <div className="card bg-base-100 shadow-md border border-base-200"><div className="card-body"><h3 className="card-title text-lg">二次集計</h3><p className="text-base-content/70">最終評価の平均点と順位の整合性を確認します。</p></div></div> },
     ],
     contest_admin: [
-      { title: 'コンテスト管理ダッシュボード', content: <ContestAdminJudgingPanel mode="dashboard" /> },
+      { title: 'コンテスト管理ダッシュボード', content: <ContestAdminJudgingPanel mode="dashboard" selectedContestId={selectedApplicantContestId} onSelectedContestIdChange={setSelectedApplicantContestId} /> },
     ],
     admin: [
       { title: 'ユーザー管理', content: <AdminPanel /> },

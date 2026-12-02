@@ -35,14 +35,19 @@ type EntryRow = {
 
 type ContestAdminJudgingPanelProps = {
   mode?: 'dashboard' | 'entries'
+  selectedContestId?: number | null
+  onSelectedContestIdChange?: React.Dispatch<React.SetStateAction<number | null>>
 }
 
-export default function ContestAdminJudgingPanel({ mode = 'dashboard' }: ContestAdminJudgingPanelProps) {
+export default function ContestAdminJudgingPanel({ mode = 'dashboard', selectedContestId, onSelectedContestIdChange }: ContestAdminJudgingPanelProps) {
   const router = useRouter()
   const [contests, setContests] = useState<Contest[]>([])
-  const [contestId, setContestId] = useState<number | null>(null)
+  const [localContestId, setLocalContestId] = useState<number | null>(null)
+  const contestId = selectedContestId === undefined ? localContestId : selectedContestId
+  const setContestId = onSelectedContestIdChange ?? setLocalContestId
   const [entries, setEntries] = useState<EntryRow[]>([])
   const [status, setStatus] = useState('')
+  const [exporting, setExporting] = useState(false)
 
   async function buildAuthHeaders(withJson = false) {
     const session = await supabase.auth.getSession()
@@ -70,7 +75,7 @@ export default function ContestAdminJudgingPanel({ mode = 'dashboard' }: Contest
     if (activeContestId && (!contestId || !contestsData.some((contest) => contest.contest_id === contestId))) {
       setContestId(activeContestId)
     }
-  }, [contestId])
+  }, [contestId, setContestId])
 
   const loadEntries = useCallback(async (targetContestId: number) => {
     const headers = await buildAuthHeaders(false)
@@ -142,6 +147,38 @@ export default function ContestAdminJudgingPanel({ mode = 'dashboard' }: Contest
       await loadContests()
     } catch (err: unknown) {
       setStatus(err instanceof Error ? err.message : '削除に失敗しました')
+    }
+  }
+
+  async function exportContest() {
+    if (!contestId) return
+    const contest = contests.find((item) => item.contest_id === contestId)
+    if (!contest) {
+      setStatus('選択したコンテストを確認できません。')
+      return
+    }
+    if (!window.confirm(`「${contest.title}」をエクスポートします。応募者・保護者の個人情報と非公開の審査コメントを含みます。安全に保管してください。`)) return
+    setExporting(true)
+    setStatus('')
+    try {
+      const headers = await buildAuthHeaders()
+      const response = await fetch(`/api/admin/export?contest_id=${contestId}`, { headers, cache: 'no-store' })
+      if (!response.ok) {
+        const data = await response.json()
+        throw new Error(data?.error || 'エクスポートに失敗しました')
+      }
+      const blob = await response.blob()
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `contest-${contestId}.xlsx`
+      link.click()
+      window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
+      setStatus('エクスポートしました。個人情報を含むため、安全に保管してください。')
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'エクスポートに失敗しました')
+    } finally {
+      setExporting(false)
     }
   }
 
@@ -228,7 +265,11 @@ export default function ContestAdminJudgingPanel({ mode = 'dashboard' }: Contest
                 </svg>
               </div>
             </div>
+            <button type="button" className="btn btn-outline" onClick={exportContest} disabled={!contestId || exporting}>
+              {exporting ? '出力中...' : 'Excelエクスポート'}
+            </button>
           </div>
+          <p className="text-sm text-base-content/70">選択したコンテストの応募・保護者情報、作品、審査データを出力します。動画・画像はURLのみです。</p>
 
           <div className="overflow-x-auto">
             <table className="table table-zebra">
