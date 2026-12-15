@@ -7,6 +7,7 @@ import { supabase } from '../../../lib/supabase/client'
 
 type Contest = { contest_id: number; title: string; year: number; status: string }
 type Entry = { entry_id: number; work_id: string | null; work_number: number; status: string; school_name?: string | null; grade?: string | null; primary_avg_score?: number; primary_review_count?: number; final_avg_score?: number; final_review_count?: number; own_total_score?: number | null; works?: { title?: string; thumbnail_url?: string | null } }
+type SortKey = 'work_number' | 'primary_average' | 'judge_average' | 'total_score'
 
 export default function StaffReviewList({ phase = 'primary', basePath = '/staff', title = '私の審査' }: { phase?: 'primary' | 'final'; basePath?: string; title?: string }) {
   const [contests, setContests] = useState<Contest[]>([])
@@ -14,7 +15,7 @@ export default function StaffReviewList({ phase = 'primary', basePath = '/staff'
   const [entries, setEntries] = useState<Entry[]>([])
   const [status, setStatus] = useState('')
   const [loading, setLoading] = useState(false)
-  const [sortKey, setSortKey] = useState<'work_number' | 'primary_average' | 'total_score'>('work_number')
+  const [sortKey, setSortKey] = useState<SortKey>('work_number')
   const [sortReady, setSortReady] = useState(false)
   const sortStorageKey = `review-sort-key-${phase}`
 
@@ -69,7 +70,7 @@ export default function StaffReviewList({ phase = 'primary', basePath = '/staff'
   useEffect(() => {
     const timerId = window.setTimeout(() => {
       const savedSortKey = window.localStorage.getItem(sortStorageKey)
-      if (savedSortKey === 'work_number' || savedSortKey === 'primary_average' || savedSortKey === 'total_score') {
+      if (savedSortKey === 'work_number' || savedSortKey === 'primary_average' || savedSortKey === 'judge_average' || savedSortKey === 'total_score') {
         setSortKey(savedSortKey)
       }
       setSortReady(true)
@@ -86,6 +87,9 @@ export default function StaffReviewList({ phase = 'primary', basePath = '/staff'
   const sortedEntries = [...listedEntries].sort((left, right) => {
     if (sortKey === 'primary_average') {
       return (right.primary_avg_score ?? -1) - (left.primary_avg_score ?? -1) || left.work_number - right.work_number
+    }
+    if (sortKey === 'judge_average') {
+      return (right.final_avg_score ?? -1) - (left.final_avg_score ?? -1) || left.work_number - right.work_number
     }
     if (sortKey === 'total_score') {
       const leftScore = left.own_total_score ?? -1
@@ -105,9 +109,10 @@ export default function StaffReviewList({ phase = 'primary', basePath = '/staff'
               <option value="">コンテストを選択</option>
               {contests.map((contest) => <option key={contest.contest_id} value={contest.contest_id}>[{contest.year}] {contest.title}</option>)}
             </select>
-            <select className="select select-bordered" value={sortKey} onChange={(e) => setSortKey(e.target.value as 'work_number' | 'primary_average' | 'total_score')}>
+            <select className="select select-bordered" value={sortKey} onChange={(e) => setSortKey(e.target.value as SortKey)}>
               <option value="work_number">作品番号順</option>
               <option value="primary_average">一次平均順</option>
+              <option value="judge_average">審査員平均順</option>
               <option value="total_score">私の採点順</option>
             </select>
             <button className="btn btn-outline" type="button" onClick={() => contestId && void loadEntries(contestId)} disabled={loading || !contestId}>
