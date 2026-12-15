@@ -8,6 +8,7 @@ export const runtime = 'nodejs'
 const PAGE_SIZE = 1000
 const ID_BATCH_SIZE = 100
 const REVIEWER_ROLES = ['staff', 'staff_primary', 'staff_manager', 'judge', 'contest_admin', 'admin']
+const EVALUATION_CONTEXT_COLUMNS = ['title', 'work_number', 'grade']
 
 type PageResult = { data: ExportRow[] | null; error: { message: string } | null }
 
@@ -61,14 +62,27 @@ export async function GET(req: Request) {
     ])
     const [works, evaluations] = await Promise.all([
       loadByIds('works', EXPORT_COLUMNS.works, 'work_id', 'work_id', idsFrom(entries, 'work_id')),
-      loadByIds('evaluations', EXPORT_COLUMNS.evaluations, 'entry_id', 'evaluation_id', idsFrom(entries, 'entry_id')),
+      loadByIds('evaluations', EXPORT_COLUMNS.evaluations.filter((column) => !EVALUATION_CONTEXT_COLUMNS.includes(column)), 'entry_id', 'evaluation_id', idsFrom(entries, 'entry_id')),
     ])
-    const userIds = [...new Set([...idsFrom(entries, 'user_id'), ...idsFrom(evaluations, 'evaluator_id'), ...idsFrom(reviewerRoles, 'user_id')])]
+    const entriesById = new Map(entries.map((entry) => [String(entry.entry_id), entry]))
+    const worksById = new Map(works.map((work) => [String(work.work_id), work]))
+    const evaluationsWithEntryDetails = evaluations.map((evaluation) => {
+      const entry = entriesById.get(String(evaluation.entry_id))
+      if (!entry) throw new Error('審査に対応する応募情報を取得できませんでした')
+      const work = worksById.get(String(entry.work_id))
+      return {
+        ...evaluation,
+        title: work?.title ?? null,
+        work_number: entry.work_number ?? null,
+        grade: entry.grade ?? null,
+      }
+    })
+    const userIds = [...new Set([...idsFrom(entries, 'user_id'), ...idsFrom(evaluationsWithEntryDetails, 'evaluator_id'), ...idsFrom(reviewerRoles, 'user_id')])]
     const users = await loadByIds('users', EXPORT_COLUMNS.users, 'user_id', 'user_id', userIds)
     if (works.length !== idsFrom(entries, 'work_id').length || users.length !== userIds.length) {
       throw new Error('関連データをすべて取得できませんでした。更新が完了してから再試行してください')
     }
-    const workbook = await createContestWorkbook({ contest: contest.data, entries, works, evaluations, users, reviewerRoles })
+    const workbook = await createContestWorkbook({ contest: contest.data, entries, works, evaluations: evaluationsWithEntryDetails, users, reviewerRoles })
 
     return new Response(new Uint8Array(workbook), {
       headers: {

@@ -25,7 +25,7 @@ const SHEETS: { name: string; key: keyof Omit<ContestExport, 'contest'>; columns
   {
     name: '審査',
     key: 'evaluations',
-    columns: ['evaluation_id', 'entry_id', 'evaluator_id', 'phase', 'score_originality', 'score_skill', 'score_effort', 'score_purpose', 'score_other', 'total_score', 'public_comment', 'private_comment', 'is_comment_published', 'status', 'updated_at'],
+    columns: ['evaluation_id', 'entry_id', 'title', 'work_number', 'grade', 'evaluator_id', 'phase', 'score_originality', 'score_skill', 'score_effort', 'score_purpose', 'score_other', 'total_score', 'public_comment', 'private_comment', 'is_comment_published', 'status', 'updated_at'],
   },
   {
     name: 'ユーザー',
