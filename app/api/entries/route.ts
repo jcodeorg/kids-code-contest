@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { supabaseAdmin } from '../../../lib/supabase/server'
 import { errorToMessage, requireAuthWithRoles } from '../../../lib/auth/request-auth'
 import type { RoleId } from '../../../lib/auth/role-security'
+import { AGGREGATE_EVALUATION_STATUSES } from '../../../lib/evaluation-aggregation'
 
 const REVIEWER_ROLES: RoleId[] = ['staff', 'staff_primary', 'staff_manager', 'judge', 'contest_admin', 'admin']
 
@@ -56,7 +57,7 @@ async function buildEntryScoreMap(entryIds: number[]) {
     .from('evaluations')
     .select('entry_id,phase,total_score')
     .in('entry_id', entryIds)
-    .eq('status', 'completed')
+    .in('status', AGGREGATE_EVALUATION_STATUSES)
 
   if (error) throw error
 

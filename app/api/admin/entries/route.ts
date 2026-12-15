@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { supabaseAdmin } from '../../../../lib/supabase/server'
 import { errorToMessage, requireAuthWithRoles } from '../../../../lib/auth/request-auth'
+import { AGGREGATE_EVALUATION_STATUSES } from '../../../../lib/evaluation-aggregation'
 
 type AggregatedRow = {
   entry_id: number
@@ -24,7 +25,7 @@ async function loadRanking(contestId: number, phase: 'primary' | 'final') {
     .select('entry_id,total_score')
     .in('entry_id', entryIds)
     .eq('phase', phase)
-    .eq('status', 'completed')
+    .in('status', AGGREGATE_EVALUATION_STATUSES)
 
   if (evalErr) throw evalErr
 

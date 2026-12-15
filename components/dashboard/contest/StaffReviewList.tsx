@@ -6,8 +6,16 @@ import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../../../lib/supabase/client'
 
 type Contest = { contest_id: number; title: string; year: number; status: string }
-type Entry = { entry_id: number; work_id: string | null; work_number: number; status: string; school_name?: string | null; grade?: string | null; primary_avg_score?: number; primary_review_count?: number; final_avg_score?: number; final_review_count?: number; own_total_score?: number | null; works?: { title?: string; thumbnail_url?: string | null } }
+type EvaluationStatus = 'unexamined' | 'draft' | 'completed' | 're_examine_required'
+type Entry = { entry_id: number; work_id: string | null; work_number: number; status: string; own_evaluation_status: EvaluationStatus; school_name?: string | null; grade?: string | null; primary_avg_score?: number; primary_review_count?: number; final_avg_score?: number; final_review_count?: number; own_total_score?: number | null; works?: { title?: string; thumbnail_url?: string | null } }
 type SortKey = 'work_number' | 'primary_average' | 'judge_average' | 'total_score'
+
+const evaluationStatusDisplay: Record<EvaluationStatus, { label: string; className: string }> = {
+  unexamined: { label: '未審査 (unexamined)', className: 'badge-outline' },
+  draft: { label: '一時保存 (draft)', className: 'badge-ghost' },
+  completed: { label: '採点完了 (completed)', className: 'badge-success' },
+  re_examine_required: { label: '要再審査 (re_examine_required)', className: 'badge-warning' },
+}
 
 export default function StaffReviewList({ phase = 'primary', basePath = '/staff', title = '私の審査' }: { phase?: 'primary' | 'final'; basePath?: string; title?: string }) {
   const [contests, setContests] = useState<Contest[]>([])
@@ -124,7 +132,7 @@ export default function StaffReviewList({ phase = 'primary', basePath = '/staff'
         {loading ? <div className="alert alert-info">読み込み中...</div> : null}
         <div className="overflow-x-auto">
           <table className="table table-zebra">
-            <thead><tr><th>作品番号</th><th>作品名</th><th>学校/学年</th><th>一次平均</th><th>審査員平均</th><th>私の採点</th><th>ステータス</th><th>ボタン</th></tr></thead>
+            <thead><tr><th>作品番号</th><th>作品名</th><th>学校/学年</th><th>一次平均</th><th>審査員平均</th><th>私の採点</th><th>私の審査状態 / 応募状態</th><th>ボタン</th></tr></thead>
             <tbody>
               {sortedEntries.map((entry) => (
                 <tr key={entry.entry_id}>
@@ -142,7 +150,12 @@ export default function StaffReviewList({ phase = 'primary', basePath = '/staff'
                   <td>{entry.primary_review_count ? `${entry.primary_avg_score}(${entry.primary_review_count})` : '-'}</td>
                   <td>{entry.final_review_count ? `${entry.final_avg_score}(${entry.final_review_count})` : '-'}</td>
                   <td>{entry.own_total_score ?? '-'}</td>
-                  <td>{entry.status || '未提出'}</td>
+                  <td>
+                    <div className={`badge ${evaluationStatusDisplay[entry.own_evaluation_status].className}`}>
+                      {evaluationStatusDisplay[entry.own_evaluation_status].label}
+                    </div>
+                    <div className="mt-1 text-xs text-base-content/60">応募: {entry.status || '未提出'}</div>
+                  </td>
                   <td><Link className="btn btn-sm btn-primary" href={`${basePath}/reviews/${entry.entry_id}`}>審査</Link></td>
                 </tr>
               ))}
