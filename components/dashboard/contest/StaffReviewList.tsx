@@ -132,10 +132,11 @@ export default function StaffReviewList({ phase = 'primary', basePath = '/staff'
         {loading ? <div className="alert alert-info">読み込み中...</div> : null}
         <div className="overflow-x-auto">
           <table className="table table-zebra">
-            <thead><tr><th>作品番号</th><th>作品名</th><th>学校/学年</th>{phase === 'primary' ? <th>一次平均</th> : null}<th>審査員平均</th><th>私の採点</th><th>私の審査状態 / 応募状態</th><th>ボタン</th></tr></thead>
+            <thead><tr><th>連番</th><th>作品番号</th><th>作品名</th><th>学校/学年</th>{phase === 'primary' ? <th>一次平均</th> : null}<th>審査員平均</th><th>私の採点</th><th>私の審査状態 / 応募状態</th><th>ボタン</th></tr></thead>
             <tbody>
-              {sortedEntries.map((entry) => (
+              {sortedEntries.map((entry, index) => (
                 <tr key={entry.entry_id}>
+                  <td>{index + 1}</td>
                   <td>#{entry.work_number}</td>
                   <td>
                     <div className="flex items-center gap-3 min-w-52">
