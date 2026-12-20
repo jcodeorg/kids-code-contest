@@ -11,10 +11,10 @@ type Entry = { entry_id: number; work_id: string | null; work_number: number; st
 type SortKey = 'work_number' | 'primary_average' | 'judge_average' | 'total_score'
 
 const evaluationStatusDisplay: Record<EvaluationStatus, { label: string; className: string }> = {
-  unexamined: { label: '未審査 (unexamined)', className: 'badge-outline' },
-  draft: { label: '一時保存 (draft)', className: 'badge-ghost' },
-  completed: { label: '採点完了 (completed)', className: 'badge-success' },
-  re_examine_required: { label: '要再審査 (re_examine_required)', className: 'badge-warning' },
+  unexamined: { label: '未審査', className: 'badge-outline' },
+  draft: { label: '一時保存', className: 'badge-ghost' },
+  completed: { label: '採点完了', className: 'badge-success' },
+  re_examine_required: { label: '要再審査', className: 'badge-warning' },
 }
 
 export default function StaffReviewList({ phase = 'primary', basePath = '/staff', title = '私の審査' }: { phase?: 'primary' | 'final'; basePath?: string; title?: string }) {
