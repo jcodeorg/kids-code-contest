@@ -78,13 +78,13 @@ export default function StaffReviewList({ phase = 'primary', basePath = '/staff'
   useEffect(() => {
     const timerId = window.setTimeout(() => {
       const savedSortKey = window.localStorage.getItem(sortStorageKey)
-      if (savedSortKey === 'work_number' || savedSortKey === 'primary_average' || savedSortKey === 'judge_average' || savedSortKey === 'total_score') {
+      if ((savedSortKey === 'work_number' || savedSortKey === 'primary_average' || savedSortKey === 'judge_average' || savedSortKey === 'total_score') && (savedSortKey !== 'primary_average' || phase === 'primary')) {
         setSortKey(savedSortKey)
       }
       setSortReady(true)
     }, 0)
     return () => window.clearTimeout(timerId)
-  }, [sortStorageKey])
+  }, [sortStorageKey, phase])
 
   useEffect(() => {
     if (!sortReady) return
@@ -93,7 +93,7 @@ export default function StaffReviewList({ phase = 'primary', basePath = '/staff'
 
   const listedEntries = phase === 'primary' ? entries.filter((entry) => Boolean(entry.work_id)) : entries
   const sortedEntries = [...listedEntries].sort((left, right) => {
-    if (sortKey === 'primary_average') {
+    if (sortKey === 'primary_average' && phase === 'primary') {
       return (right.primary_avg_score ?? -1) - (left.primary_avg_score ?? -1) || left.work_number - right.work_number
     }
     if (sortKey === 'judge_average') {
@@ -119,7 +119,7 @@ export default function StaffReviewList({ phase = 'primary', basePath = '/staff'
             </select>
             <select className="select select-bordered" value={sortKey} onChange={(e) => setSortKey(e.target.value as SortKey)}>
               <option value="work_number">作品番号順</option>
-              <option value="primary_average">一次平均順</option>
+              {phase === 'primary' ? <option value="primary_average">一次平均順</option> : null}
               <option value="judge_average">審査員平均順</option>
               <option value="total_score">私の採点順</option>
             </select>
@@ -132,7 +132,7 @@ export default function StaffReviewList({ phase = 'primary', basePath = '/staff'
         {loading ? <div className="alert alert-info">読み込み中...</div> : null}
         <div className="overflow-x-auto">
           <table className="table table-zebra">
-            <thead><tr><th>作品番号</th><th>作品名</th><th>学校/学年</th><th>一次平均</th><th>審査員平均</th><th>私の採点</th><th>私の審査状態 / 応募状態</th><th>ボタン</th></tr></thead>
+            <thead><tr><th>作品番号</th><th>作品名</th><th>学校/学年</th>{phase === 'primary' ? <th>一次平均</th> : null}<th>審査員平均</th><th>私の採点</th><th>私の審査状態 / 応募状態</th><th>ボタン</th></tr></thead>
             <tbody>
               {sortedEntries.map((entry) => (
                 <tr key={entry.entry_id}>
@@ -147,7 +147,7 @@ export default function StaffReviewList({ phase = 'primary', basePath = '/staff'
                     <div>{entry.school_name || '-'}</div>
                     <div className="text-xs text-base-content/70">{entry.grade || '-'}</div>
                   </td>
-                  <td>{entry.primary_review_count ? `${entry.primary_avg_score}(${entry.primary_review_count})` : '-'}</td>
+                  {phase === 'primary' ? <td>{entry.primary_review_count ? `${entry.primary_avg_score}(${entry.primary_review_count})` : '-'}</td> : null}
                   <td>{entry.final_review_count ? `${entry.final_avg_score}(${entry.final_review_count})` : '-'}</td>
                   <td>{entry.own_total_score ?? '-'}</td>
                   <td>
